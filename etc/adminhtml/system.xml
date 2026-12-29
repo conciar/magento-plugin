@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="conciar" translate="label" sortOrder="450">
+            <label>Conciar</label>
+        </tab>
+        <section id="conciar" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+            <label>Conciar</label>
+            <tab>conciar</tab>
+            <resource>Conciar_Connect::config</resource>
+            <group id="connection" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                <label>Connection</label>
+                <attribute type="expanded">1</attribute>
+                <field id="status" type="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <frontend_model>Conciar\Connect\Block\Adminhtml\Config\Status</frontend_model>
+                </field>
+            </group>
+            <group id="products" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
+                <label>Products and Stock</label>
+                <attribute type="expanded">1</attribute>
+                <field id="owner" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
+                    <label>Where do you keep your products?</label>
+                    <comment><![CDATA[The other side gets a copy. Products that exist on both sides are matched by SKU. Stock is always one count for this shop and Conciar, whichever you choose.]]></comment>
+                    <source_model>Conciar\Connect\Model\Config\Owner</source_model>
+                </field>
+            </group>
+            <group id="orders" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                <label>Orders</label>
+                <attribute type="expanded">1</attribute>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
+                    <label>Send paid orders to Conciar</label>
+                    <comment>Orders from before the shop was connected are not sent.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="sales_channel" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Sales channel in Conciar</label>
+                    <source_model>Conciar\Connect\Model\Config\SalesChannel</source_model>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+                <field id="shipping_method" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Shipping method in Conciar</label>
+                    <source_model>Conciar\Connect\Model\Config\ShippingMethod</source_model>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+            </group>
+            <group id="vouchers" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
+                <label>Coupons and Gift Cards</label>
+                <attribute type="expanded">1</attribute>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
+                    <label>Accept Conciar coupons and gift cards</label>
+                    <comment>Customers enter them where they enter a discount code. If the shop has a coupon with the same code, the shop's own goes first.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

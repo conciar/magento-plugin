@@ -1,0 +1,20 @@
+type Cart {
+    conciar_codes: [ConciarCode!]! @doc(description: "Conciar coupons and gift cards on the cart.") @resolver(class: "Conciar\\Connect\\Model\\Resolver\\Codes")
+    conciar_gift_card_amount: Money @doc(description: "What is paid with Conciar gift cards. The grand total is what is left.") @resolver(class: "Conciar\\Connect\\Model\\Resolver\\GiftCardAmount")
+}
+
+type ConciarCode @doc(description: "A Conciar coupon or gift card.") {
+    id: String! @doc(description: "What to remove it by.")
+    kind: String! @doc(description: "Either coupon or gift_card.")
+    label: String! @doc(description: "The coupon code, or the last characters of a gift card.")
+    amount: Float! @doc(description: "What it takes off, in the currency of the cart.")
+}
+
+type Mutation {
+    applyConciarCodeToCart(cart_id: String!, code: String!): ConciarCartOutput @doc(description: "Put a Conciar coupon or gift card on a cart. applyCouponToCart takes them too, but only when the cart has no coupon of the shop itself.") @resolver(class: "Conciar\\Connect\\Model\\Resolver\\ApplyCode")
+    removeConciarCodeFromCart(cart_id: String!, id: String!): ConciarCartOutput @doc(description: "Take a Conciar coupon or gift card off a cart.") @resolver(class: "Conciar\\Connect\\Model\\Resolver\\RemoveCode")
+}
+
+type ConciarCartOutput {
+    cart: Cart!
+}

@@ -1,0 +1,18 @@
+<!-- ko foreach: { data: codes, as: 'code' } -->
+<tr class="totals conciar-code">
+    <th class="mark" scope="row">
+        <span class="title">
+            <!-- ko if: code.kind === 'coupon' --><!-- ko i18n: 'Coupon' --><!-- /ko --><!-- /ko -->
+            <!-- ko if: code.kind !== 'coupon' --><!-- ko i18n: 'Gift card' --><!-- /ko --><!-- /ko -->
+        </span>
+        <span class="value" data-bind="text: code.label"></span>
+        <button type="button" class="action action-remove"
+                data-bind="click: $parent.remove.bind($parent), attr: {'aria-label': $t('Remove') + ' ' + code.label}">
+            <span data-bind="i18n: 'Remove'"></span>
+        </button>
+    </th>
+    <td class="amount">
+        <span class="price" data-bind="text: $parent.getValue(code)"></span>
+    </td>
+</tr>
+<!-- /ko -->

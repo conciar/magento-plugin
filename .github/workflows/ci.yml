@@ -1,0 +1,168 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Magento's own coding standard. Errors stop a merge; warnings (mostly long lines) don't.
+  standard:
+    name: Coding standard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Install the coding standard
+        run: |
+          mkdir "$RUNNER_TEMP/standard" && cd "$RUNNER_TEMP/standard"
+          composer init -q --name=conciar/standard
+          composer config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer require -q --no-interaction --no-progress magento/magento-coding-standard:'*'
+
+      - name: Check
+        run: |
+          "$RUNNER_TEMP/standard/vendor/bin/phpcs" -d memory_limit=2G --standard=Magento2 -n \
+            --extensions=php,phtml,xml,graphqls,less --ignore=*/tests/*,*/dist/* .
+
+  # The zip in a real Magento, from a public mirror that needs no Marketplace keys: the newest patch of
+  # every version the module supports. Compiles it for production, with Composer and in app/code.
+  test:
+    name: Magento ${{ matrix.magento }}, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { magento: 2.4.7-p10, php: '8.2', database: 'mariadb:10.6' }
+          - { magento: 2.4.8-p5, php: '8.4', database: 'mysql:8.4' }
+          - { magento: 2.4.9, php: '8.5', database: 'mysql:8.4' }
+    services:
+      database:
+        image: ${{ matrix.database }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot || mariadb-admin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=30
+      search:
+        image: opensearchproject/opensearch:3
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ['9200:9200']
+        options: --health-cmd="curl -fs localhost:9200/_cluster/health" --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, ctype, curl, dom, fileinfo, ftp, gd, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
+          ini-values: memory_limit=2G
+          coverage: none
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ matrix.magento }}
+
+      - run: scripts/build.sh v0.0.0
+
+      - name: Install it, use it, remove it
+        env:
+          DB_HOST: 127.0.0.1
+          DB_USER: root
+          DB_PASSWORD: root
+          SEARCH_HOST: 127.0.0.1
+        run: tests/smoke.sh "${{ matrix.magento }}"
+
+  # The one check that main and develop require. New work reaches main through develop; only a
+  # hotfix/... branch goes there directly.
+  ready:
+    name: Ready to merge
+    needs: [standard, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tests passed
+        env:
+          RESULTS: ${{ needs.standard.result }} ${{ needs.test.result }}
+        run: test "$RESULTS" = 'success success'
+
+      - name: Into main only from develop or hotfix/...
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD: ${{ github.head_ref }}
+          FROM: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$FROM" = "$GITHUB_REPOSITORY" ] && [[ "$HEAD" = develop || "$HEAD" = hotfix/* ]]; then
+            exit 0
+          fi
+          echo "::error::Open this pull request against develop. Only develop and hotfix/... go into main."
+          exit 1
+
+  # Pushed to main and the tests pass → the next version (scripts/next-version.sh): a tag and a
+  # GitHub release with ConciarMagento.zip. The newest one is always at
+  # https://github.com/conciar/magento-plugin/releases/latest/download/ConciarMagento.zip
+  # A commit message with [skip release] is tested only; it goes out with the next release.
+  release:
+    needs: ready
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip release]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the version tag and create the release
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all commits and tags, to work out the next version
+
+      - name: Build the next version
+        id: version
+        run: |
+          tag="$(scripts/next-version.sh "$GITHUB_SHA")"
+          scripts/build.sh "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Version: $tag" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)"
+          {
+            echo "## Changes"
+            echo
+            git log --no-merges --format='- %s (%h)' "${previous:+$previous..}$GITHUB_SHA"
+          } > notes.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" dist/ConciarMagento.zip --title "$TAG" --notes-file notes.md --verify-tag \
+            || { git push origin ":refs/tags/$TAG"; exit 1; }
+

@@ -1,0 +1,116 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="conciar_state" resource="default" engine="innodb" comment="Conciar: connection of each website">
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="varchar" name="name" length="64" nullable="false" comment="Name"/>
+        <column xsi:type="mediumtext" name="value" nullable="true" comment="Value (JSON)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="website_id"/>
+            <column name="name"/>
+        </constraint>
+    </table>
+    <table name="conciar_link" resource="default" engine="innodb" comment="Conciar: which product is which">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="int" name="conciar_id" unsigned="true" nullable="false" comment="Product In Conciar"/>
+        <column xsi:type="int" name="conciar_variant_id" unsigned="true" nullable="false" default="0" comment="Variant In Conciar"/>
+        <column xsi:type="varchar" name="name" length="255" nullable="true" comment="Name"/>
+        <column xsi:type="varchar" name="hash" length="64" nullable="true" comment="What Was Synced Last"/>
+        <column xsi:type="varchar" name="run" length="32" nullable="true" comment="Last Run That Saw It"/>
+        <column xsi:type="boolean" name="switched_off" nullable="false" default="false" comment="Disabled By Conciar"/>
+        <column xsi:type="boolean" name="sold_out" nullable="false" default="false" comment="Marked Sold Out In Conciar"/>
+        <column xsi:type="mediumtext" name="data" nullable="true" comment="What Conciar Put On The Product (JSON)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="CONCIAR_LINK_WEBSITE_ID_PRODUCT_ID">
+            <column name="website_id"/>
+            <column name="product_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="CONCIAR_LINK_WEBSITE_ID_CONCIAR_ID_CONCIAR_VARIANT_ID">
+            <column name="website_id"/>
+            <column name="conciar_id"/>
+            <column name="conciar_variant_id"/>
+        </constraint>
+        <index referenceId="CONCIAR_LINK_PRODUCT_ID" indexType="btree">
+            <column name="product_id"/>
+        </index>
+    </table>
+    <table name="conciar_order" resource="default" engine="innodb" comment="Conciar: orders and what Conciar has of them">
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Order ID"/>
+        <column xsi:type="int" name="root_id" unsigned="true" nullable="false" comment="First Order Before It Was Edited"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="1" comment="Raised When The Order Changes"/>
+        <column xsi:type="int" name="sent_revision" unsigned="true" nullable="false" default="0" comment="Revision Conciar Has"/>
+        <column xsi:type="varchar" name="hash" length="64" nullable="true" comment="What Was Sent Last"/>
+        <column xsi:type="varchar" name="reference" length="64" nullable="true" comment="Reference In Conciar"/>
+        <column xsi:type="varchar" name="error" length="500" nullable="true" comment="Why Conciar Refused It"/>
+        <column xsi:type="mediumtext" name="shipments" nullable="true" comment="Shipments From Conciar (JSON)"/>
+        <column xsi:type="mediumtext" name="returned" nullable="true" comment="Units Put Back In Stock By Credit Memos (JSON)"/>
+        <column xsi:type="mediumtext" name="counted" nullable="true" comment="Units Reported As Stock Changes, For Orders That Are Not Sent (JSON)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="order_id"/>
+        </constraint>
+        <index referenceId="CONCIAR_ORDER_ROOT_ID" indexType="btree">
+            <column name="root_id"/>
+        </index>
+        <index referenceId="CONCIAR_ORDER_WEBSITE_ID_REFERENCE" indexType="btree">
+            <column name="website_id"/>
+            <column name="reference"/>
+        </index>
+    </table>
+    <table name="conciar_correction" resource="default" engine="innodb" comment="Conciar: stock changes Conciar does not have yet">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="uuid" length="36" nullable="false" comment="Key"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="int" name="delta" unsigned="false" nullable="false" comment="Change"/>
+        <column xsi:type="int" name="quantity" unsigned="false" nullable="true" comment="Quantity After It"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <index referenceId="CONCIAR_CORRECTION_WEBSITE_ID" indexType="btree">
+            <column name="website_id"/>
+        </index>
+    </table>
+    <table name="conciar_change" resource="default" engine="innodb" comment="Conciar: products that changed">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+    </table>
+    <table name="conciar_reservation" resource="default" engine="innodb" comment="Conciar: gift card money taken for an order that is not placed yet">
+        <column xsi:type="varchar" name="id" length="36" nullable="false" comment="Key"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP" comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+    </table>
+    <table name="quote" resource="checkout">
+        <column xsi:type="mediumtext" name="conciar_codes" nullable="true" comment="Conciar Coupons And Gift Cards (JSON)"/>
+        <column xsi:type="varchar" name="conciar_replaces" length="36" nullable="true" comment="Reservation Of The Order Being Edited"/>
+    </table>
+    <table name="quote_address" resource="checkout">
+        <column xsi:type="decimal" name="conciar_gift_card_amount" precision="20" scale="4" unsigned="false" nullable="true" comment="Paid With Conciar Gift Cards"/>
+        <column xsi:type="decimal" name="base_conciar_gift_card_amount" precision="20" scale="4" unsigned="false" nullable="true" comment="Base Paid With Conciar Gift Cards"/>
+        <column xsi:type="mediumtext" name="conciar_applied" nullable="true" comment="What The Conciar Codes Are Worth (JSON)"/>
+    </table>
+    <!-- What was paid with a gift card stays with the order for the books, also when the module is removed.
+         That is why the sales_ tables are not in db_schema_whitelist.json: Magento only drops what is there. -->
+    <table name="sales_order" resource="sales">
+        <column xsi:type="decimal" name="conciar_gift_card_amount" precision="20" scale="4" unsigned="false" nullable="true" comment="Paid With Conciar Gift Cards"/>
+        <column xsi:type="decimal" name="base_conciar_gift_card_amount" precision="20" scale="4" unsigned="false" nullable="true" comment="Base Paid With Conciar Gift Cards"/>
+        <column xsi:type="mediumtext" name="conciar_applied" nullable="true" comment="Conciar Coupons And Gift Cards Used (JSON)"/>
+    </table>
+    <table name="sales_invoice" resource="sales">
+        <column xsi:type="decimal" name="conciar_gift_card_amount" precision="20" scale="4" unsigned="false" nullable="true" comment="Paid With Conciar Gift Cards"/>
+        <column xsi:type="decimal" name="base_conciar_gift_card_amount" precision="20" scale="4" unsigned="false" nullable="true" comment="Base Paid With Conciar Gift Cards"/>
+    </table>
+    <table name="sales_creditmemo" resource="sales">
+        <column xsi:type="decimal" name="conciar_gift_card_amount" precision="20" scale="4" unsigned="false" nullable="true" comment="Paid With Conciar Gift Cards"/>
+        <column xsi:type="decimal" name="base_conciar_gift_card_amount" precision="20" scale="4" unsigned="false" nullable="true" comment="Base Paid With Conciar Gift Cards"/>
+    </table>
+</schema>

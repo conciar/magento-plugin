@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Conciar\Connect\Api\Data\CodeInterface" type="Conciar\Connect\Model\Voucher\Code"/>
+    <preference for="Conciar\Connect\Api\CartCodesInterface" type="Conciar\Connect\Model\Voucher\CartCodes"/>
+    <preference for="Conciar\Connect\Api\GuestCartCodesInterface" type="Conciar\Connect\Model\Voucher\GuestCartCodes"/>
+
+    <!-- Checkout -->
+    <type name="Magento\Quote\Model\QuoteManagement">
+        <plugin name="conciar_place_order" type="Conciar\Connect\Plugin\PlaceOrder"/>
+    </type>
+    <type name="Magento\Quote\Api\CouponManagementInterface">
+        <plugin name="conciar_coupon_code" type="Conciar\Connect\Plugin\CouponCode"/>
+    </type>
+    <type name="Magento\Quote\Api\CartTotalRepositoryInterface">
+        <plugin name="conciar_cart_totals" type="Conciar\Connect\Plugin\CartTotals"/>
+    </type>
+
+    <!-- Refunds -->
+    <type name="Magento\Sales\Model\Order">
+        <plugin name="conciar_refund" type="Conciar\Connect\Plugin\Refund"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\Creditmemo">
+        <plugin name="conciar_refund" type="Conciar\Connect\Plugin\Refund"/>
+    </type>
+    <type name="Magento\SalesInventory\Observer\RefundOrderInventoryObserver">
+        <plugin name="conciar_return_to_stock" type="Conciar\Connect\Plugin\ReturnToStock"/>
+    </type>
+
+    <!-- Stock that someone changes here, with and without Magento's inventory modules -->
+    <type name="Magento\InventoryApi\Api\SourceItemsSaveInterface">
+        <plugin name="conciar_source_items" type="Conciar\Connect\Plugin\SourceItems"/>
+    </type>
+    <type name="Magento\CatalogInventory\Api\StockItemRepositoryInterface">
+        <plugin name="conciar_stock_item" type="Conciar\Connect\Plugin\StockItem"/>
+    </type>
+    <type name="Magento\CatalogImportExport\Model\StockItemImporterInterface">
+        <plugin name="conciar_stock_item" type="Conciar\Connect\Plugin\StockItem"/>
+    </type>
+    <type name="Magento\CatalogInventory\Api\StockManagementInterface">
+        <plugin name="conciar_stock_item" type="Conciar\Connect\Plugin\StockItem"/>
+    </type>
+
+    <type name="Conciar\Connect\Console\SyncCommand">
+        <arguments>
+            <argument name="sync" xsi:type="object">Conciar\Connect\Model\Sync\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="conciar_sync" xsi:type="object">Conciar\Connect\Console\SyncCommand</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

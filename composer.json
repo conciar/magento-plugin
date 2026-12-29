@@ -1,0 +1,35 @@
+{
+    "name": "conciar/magento-plugin",
+    "description": "Connects a Magento Open Source or Adobe Commerce shop to Conciar: products, stock, orders, customers, shipping, coupons and gift cards.",
+    "type": "magento2-module",
+    "license": "MIT",
+    "homepage": "https://conciar.com",
+    "require": {
+        "php": "~8.2.0||~8.3.0||~8.4.0||~8.5.0",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "guzzlehttp/guzzle": "^7.5",
+        "magento/framework": "^103.0.7",
+        "magento/module-backend": "*",
+        "magento/module-bundle": "*",
+        "magento/module-catalog": "*",
+        "magento/module-catalog-inventory": "*",
+        "magento/module-checkout": "*",
+        "magento/module-config": "*",
+        "magento/module-configurable-product": "*",
+        "magento/module-customer": "*",
+        "magento/module-directory": "*",
+        "magento/module-eav": "*",
+        "magento/module-quote": "*",
+        "magento/module-sales": "*",
+        "magento/module-sales-inventory": "*",
+        "magento/module-sales-rule": "*",
+        "magento/module-store": "*",
+        "magento/module-tax": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": {"Conciar\\Connect\\": ""},
+        "exclude-from-classmap": ["/tests/", "/scripts/"]
+    }
+}

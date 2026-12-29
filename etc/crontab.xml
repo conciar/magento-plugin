@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="conciar">
+        <job name="conciar_exchange" instance="Conciar\Connect\Cron\Exchange" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+    </group>
+    <group id="conciar_products">
+        <job name="conciar_products" instance="Conciar\Connect\Cron\Products" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+    </group>
+</config>

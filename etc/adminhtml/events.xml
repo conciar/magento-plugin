@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="admin_system_config_changed_section_conciar">
+        <observer name="conciar_settings" instance="Conciar\Connect\Observer\SettingsSaved"/>
+    </event>
+    <event name="sales_convert_order_to_quote">
+        <observer name="conciar_order_edited" instance="Conciar\Connect\Observer\OrderEdited"/>
+    </event>
+</config>

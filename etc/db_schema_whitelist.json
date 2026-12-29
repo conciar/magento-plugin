@@ -1,0 +1,105 @@
+{
+    "conciar_state": {
+        "column": {
+            "website_id": true,
+            "name": true,
+            "value": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "conciar_link": {
+        "column": {
+            "id": true,
+            "website_id": true,
+            "product_id": true,
+            "conciar_id": true,
+            "conciar_variant_id": true,
+            "name": true,
+            "hash": true,
+            "run": true,
+            "switched_off": true,
+            "sold_out": true,
+            "data": true
+        },
+        "index": {
+            "CONCIAR_LINK_PRODUCT_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "CONCIAR_LINK_WEBSITE_ID_PRODUCT_ID": true,
+            "CONCIAR_LINK_WEBSITE_ID_CONCIAR_ID_CONCIAR_VARIANT_ID": true
+        }
+    },
+    "conciar_order": {
+        "column": {
+            "order_id": true,
+            "root_id": true,
+            "website_id": true,
+            "revision": true,
+            "sent_revision": true,
+            "hash": true,
+            "reference": true,
+            "error": true,
+            "shipments": true,
+            "returned": true,
+            "counted": true
+        },
+        "index": {
+            "CONCIAR_ORDER_ROOT_ID": true,
+            "CONCIAR_ORDER_WEBSITE_ID_REFERENCE": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "conciar_correction": {
+        "column": {
+            "id": true,
+            "uuid": true,
+            "website_id": true,
+            "product_id": true,
+            "delta": true,
+            "quantity": true
+        },
+        "index": {
+            "CONCIAR_CORRECTION_WEBSITE_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "conciar_change": {
+        "column": {
+            "id": true,
+            "product_id": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "conciar_reservation": {
+        "column": {
+            "id": true,
+            "website_id": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "quote": {
+        "column": {
+            "conciar_codes": true,
+            "conciar_replaces": true
+        }
+    },
+    "quote_address": {
+        "column": {
+            "conciar_gift_card_amount": true,
+            "base_conciar_gift_card_amount": true,
+            "conciar_applied": true
+        }
+    }
+}

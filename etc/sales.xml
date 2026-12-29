@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Sales:etc/sales.xsd">
+    <section name="quote">
+        <group name="totals">
+            <!-- after the shop's own discounts (300 and 400), before the VAT (450) -->
+            <item name="conciar_coupon" instance="Conciar\Connect\Model\Total\Quote\Coupon" sort_order="410"/>
+            <item name="conciar_gift_card" instance="Conciar\Connect\Model\Total\Quote\GiftCard" sort_order="600"/>
+        </group>
+    </section>
+    <section name="order_invoice">
+        <group name="totals">
+            <item name="conciar_gift_card" instance="Conciar\Connect\Model\Total\Invoice\GiftCard" sort_order="700"/>
+        </group>
+    </section>
+    <section name="order_creditmemo">
+        <group name="totals">
+            <item name="conciar_gift_card" instance="Conciar\Connect\Model\Total\Creditmemo\GiftCard" sort_order="700"/>
+        </group>
+    </section>
+</config>

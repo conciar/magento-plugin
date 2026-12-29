@@ -60,9 +60,9 @@ class Corrections
      *
      * @param int $website
      * @param array<int, float> $changes by product id
-     * @param array<int, float> $quantities what is on the shelf after it, by product id
+     * @param bool $byHand someone counted: from then on Conciar counts it too, if it didn't yet
      */
-    public function add(int $website, array $changes, array $quantities = []): void
+    public function add(int $website, array $changes, bool $byHand = false): void
     {
         // Another website of the same business may have the link.
         foreach ($this->account->peers($website) as $peer) {
@@ -74,7 +74,7 @@ class Corrections
                         'website_id' => $peer,
                         'product_id' => $productId,
                         'delta' => $delta,
-                        'quantity' => isset($quantities[$productId]) ? (int) $quantities[$productId] : null,
+                        'by_hand' => (int) $byHand,
                     ]);
                 }
                 unset($changes[$productId]);
@@ -100,21 +100,27 @@ class Corrections
      * Send what is waiting.
      *
      * @param int $website
+     * @param callable $first Stock::first() for these product ids: what Conciar would start counting with
      * @throws ApiException when Conciar can't take them now
      */
-    public function flush(int $website): void
+    public function flush(int $website, callable $first): void
     {
         $table = $this->state->table('conciar_correction');
         $select = $this->state->db()->select()->from($table)->where('website_id = ?', $website)->order('id')->limit(100);
         while ($rows = $this->state->db()->fetchAll($select)) {
             $ids = $this->links->idsFor($website, array_column($rows, 'product_id'));
+            $counts = $first(array_unique(array_column(array_filter($rows, static fn (array $r) => (bool) $r['by_hand']), 'product_id')));
             $adjustments = [];
             foreach ($rows as $row) {
+                // The count is from before what waits here, so each change is added when its turn comes.
+                if (isset($counts[$row['product_id']])) {
+                    $counts[$row['product_id']] += (int) $row['delta'];
+                }
                 if (isset($ids[$row['product_id']])) {
                     $adjustments[] = $ids[$row['product_id']]
                         + ['key' => $row['uuid'], 'delta' => (int) $row['delta']]
                         // With a quantity Conciar starts counting an item it didn't count yet.
-                        + ($row['quantity'] === null ? [] : ['quantity' => (int) $row['quantity']]);
+                        + ($row['by_hand'] && isset($counts[$row['product_id']]) ? ['quantity' => max(0, $counts[$row['product_id']])] : []);
                 }
             }
             try {

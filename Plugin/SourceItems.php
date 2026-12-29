@@ -54,15 +54,15 @@ class SourceItems
 
         $products = $this->products($skus);
         foreach ($websites as $website) {
-            $changes = $quantities = [];
+            $changes = [];
             foreach ($products as $id => $sku) {
-                [$change, $quantities[$id]] = $this->change($website, $before[$sku] ?? [], $after[$sku] ?? []);
+                $change = $this->change($website, $before[$sku] ?? [], $after[$sku] ?? []);
                 if (abs($change) > 0.0001) {
                     $changes[$id] = $change;
                 }
             }
             if ($changes) {
-                $this->corrections->add($website, $changes, $quantities);
+                $this->corrections->add($website, $changes, true);
             }
         }
     }
@@ -75,21 +75,18 @@ class SourceItems
      * @param int $website
      * @param array<string, float> $before by source
      * @param array<string, float> $after
-     * @return array{0: float, 1: float} the change, and what there is now
      */
-    private function change(int $website, array $before, array $after): array
+    private function change(int $website, array $before, array $after): float
     {
-        $up = $down = $now = 0.0;
+        $up = $down = 0.0;
         foreach ($this->account->peers($website) as $peer) {
             $sources = array_flip($this->backend->sources($peer));
-            $new = array_sum(array_intersect_key($after, $sources));
-            $change = $new - array_sum(array_intersect_key($before, $sources));
+            $change = array_sum(array_intersect_key($after, $sources)) - array_sum(array_intersect_key($before, $sources));
             $up = max($up, $change);
             $down = min($down, $change);
-            $now = max($now, $new);
         }
 
-        return [$up + $down, $now];
+        return $up + $down;
     }
 
     /**

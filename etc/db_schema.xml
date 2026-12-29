@@ -66,7 +66,7 @@
         <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
         <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
         <column xsi:type="int" name="delta" unsigned="false" nullable="false" comment="Change"/>
-        <column xsi:type="int" name="quantity" unsigned="false" nullable="true" comment="Quantity After It"/>
+        <column xsi:type="boolean" name="by_hand" nullable="false" default="false" comment="Whether Someone Counted"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="id"/>
         </constraint>

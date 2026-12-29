@@ -83,6 +83,39 @@ class Stock
     }
 
     /**
+     * What Conciar starts with for products it doesn't count yet. Units of orders it hasn't heard of are
+     * counted as still there: it takes them off when it gets the order. Units of orders it does have are
+     * not, shipped or not: it won't take those off anymore. Changes it still has to hear of are left out.
+     *
+     * @param int $website
+     * @param int[] $productIds
+     * @return array<int, int> by product id; products whose stock is not managed are left out
+     */
+    public function first(int $website, array $productIds): array
+    {
+        if (!$productIds) {
+            return [];
+        }
+        $db = $this->state->db();
+        $skus = $db->fetchPairs(
+            $db->select()->from($this->state->table('catalog_product_entity'), ['entity_id', 'sku'])->where('entity_id IN (?)', $productIds)
+        );
+        $held = $this->held($website);
+        $counts = [];
+        // Websites of one business can sell from sources of their own, but all show Conciar's one count.
+        foreach ($this->account->peers($website) as $peer) {
+            foreach ($this->backend->salable($peer, $skus) as $id => $count) {
+                $counts[$id] = max($counts[$id] ?? PHP_INT_MIN, $count);
+            }
+        }
+        foreach ($counts as $id => $count) {
+            $counts[$id] = $count + ($held[$id] ?? 0);
+        }
+
+        return $counts;
+    }
+
+    /**
      * Set the stock here to what Conciar says.
      *
      * @param int $website

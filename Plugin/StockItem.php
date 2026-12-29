@@ -86,7 +86,7 @@ class StockItem
         }
         if ($changes = array_filter($changes, static fn (float $c) => abs($c) > 0.0001)) {
             foreach ($websites as $website) {
-                $this->corrections->add($website, $changes, $after);
+                $this->corrections->add($website, $changes, true);
             }
         }
 

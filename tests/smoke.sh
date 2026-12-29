@@ -4,6 +4,7 @@
 # OpenSearch. Usage, after scripts/build.sh v0.0.1:
 #   DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root SEARCH_HOST=127.0.0.1 tests/smoke.sh 2.4.9
 # SHOP_DIR can have a Magento of that version, not installed yet, to save downloading it.
+# INVENTORY=off installs it without Magento's inventory modules, as some shops have it.
 # The database "conciar_smoke" is emptied. Magento comes from mirror.mage-os.org, which needs no keys.
 set -euo pipefail
 
@@ -27,11 +28,15 @@ composer install -q --no-interaction --no-progress
 composer require -q --no-interaction --no-progress "conciar/magento-plugin:*"
 
 step "Install with the module in it"
+off=()
+if [ "${INVENTORY:-on}" = off ]; then
+    off=(--disable-modules="$(grep -ho 'module name="Magento_Inventory[A-Za-z]*"' vendor/magento/*/etc/module.xml | cut -d'"' -f2 | sort -u | paste -sd, -)")
+fi
 sql "DROP DATABASE IF EXISTS conciar_smoke; CREATE DATABASE conciar_smoke"
 password="Aa1$(php -r 'echo bin2hex(random_bytes(8));')"
 magento setup:install -q --base-url=http://127.0.0.1:8082/ --backend-frontname=admin --db-host="$DB_HOST" --db-name=conciar_smoke --db-user="$DB_USER" --db-password="$DB_PASSWORD" \
     --search-engine=opensearch --opensearch-host="$SEARCH_HOST" --opensearch-port=9200 --opensearch-index-prefix="smoke${version//[^0-9]/}" \
-    --admin-firstname=A --admin-lastname=B --admin-email=admin@example.test --admin-user=admin --admin-password="$password" --currency=EUR --timezone=Europe/Amsterdam --use-rewrites=1
+    --admin-firstname=A --admin-lastname=B --admin-email=admin@example.test --admin-user=admin --admin-password="$password" --currency=EUR --timezone=Europe/Amsterdam --use-rewrites=1 ${off[@]+"${off[@]}"}
 magento setup:db:status
 php -r '$f = "app/etc/env.php"; $c = include $f; $c["conciar"]["api_url"] = "http://127.0.0.1:8095"; file_put_contents($f, "<?php\nreturn " . var_export($c, true) . ";\n");'
 

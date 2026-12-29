@@ -99,7 +99,7 @@ class Sync
         }
         // Another website of the same business may hold corrections of the same stock.
         foreach ($this->account->peers($website) as $peer) {
-            $this->corrections->flush($peer);
+            $this->corrections->flush($peer, fn (array $ids) => $this->stock->first($peer, $ids));
         }
         $this->orders->flush($website);
         if (!$now && (int) $this->state->get($website, 'exchanged_at') > time() - self::EXCHANGE_EVERY) {

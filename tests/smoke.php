@@ -76,9 +76,13 @@ console('config:set conciar/products/owner conciar');
 console('conciar:sync');
 console('indexer:reindex');
 console('cache:flush');
-same(['TEST-MUG', 'TEST-TEE', 'TEST-TEE-M', 'TEST-TEE-S'], $db->fetchCol("SELECT sku FROM catalog_product_entity WHERE sku LIKE 'TEST-%' ORDER BY sku"), 'products with their variants');
+same(['TEST-CUP', 'TEST-MUG', 'TEST-TEE', 'TEST-TEE-M', 'TEST-TEE-S'], $db->fetchCol("SELECT sku FROM catalog_product_entity WHERE sku LIKE 'TEST-%' ORDER BY sku"), 'products with their variants');
 same(1, $count("SELECT COUNT(*) FROM catalog_product_entity_media_gallery WHERE value LIKE '%conciar-7-%'"), 'and pictures');
-$stock = static fn () => (float) $om->create(\Magento\InventorySalesApi\Api\GetProductSalableQtyInterface::class)->execute('TEST-MUG', 1);
+// What can still be sold, asked from Magento itself: with its inventory modules, or without them.
+$sources = $om->get(\Magento\Framework\Module\Manager::class)->isEnabled('Magento_InventorySales');
+$stock = static fn (string $sku = 'TEST-MUG') => $sources
+    ? (float) $om->create(\Magento\InventorySalesApi\Api\GetProductSalableQtyInterface::class)->execute($sku, 1)
+    : (float) $db->fetchOne('SELECT qty FROM cataloginventory_stock_item i JOIN catalog_product_entity p ON p.entity_id = i.product_id WHERE p.sku = ?', [$sku]);
 same(8.0, $stock(), 'and stock');
 
 $address = ['firstname' => 'Ada', 'lastname' => 'Byron', 'street' => ['Damrak 1'], 'city' => 'Amsterdam', 'postcode' => '1012 LG', 'country_id' => 'NL', 'telephone' => '0612345678', 'email' => 'ada@example.test'];
@@ -108,3 +112,37 @@ console('conciar:sync --no-products');
 $tracks = array_map(static fn ($track) => $track->getTrackNumber(), array_values($om->get(OrderFactory::class)->create()->load($id)->getTracksCollection()->getItems()));
 same(['3STEST'], $tracks, 'shipped in Conciar, shipped here with its tracking code');
 same([], array_merge(...array_values($om->get(\Conciar\Connect\Model\Sync::class)->problems())), 'nothing left to do');
+
+// A product Conciar doesn't count yet, with one order it has (not shipped) and one it doesn't have (not paid).
+$file = sys_get_temp_dir() . '/conciar-test.json';
+$cups = static fn () => json_decode(file_get_contents($file), true)['cups'];
+$receive = static function (int $more) use ($om): void {
+    $om->get(\Magento\CatalogInventory\Model\StockRegistryStorage::class)->clean();
+    $registry = $om->get(\Magento\CatalogInventory\Api\StockRegistryInterface::class);
+    $item = $registry->getStockItemBySku('TEST-CUP');
+    $item->setUseConfigManageStock(false)->setManageStock(true)->setIsInStock(true)->setQty($item->getQty() + $more);
+    $registry->updateStockItemBySku('TEST-CUP', $item);
+};
+$buy = static function (int $qty) use ($address): int {
+    $cart = call('POST', 'guest-carts');
+    call('POST', "guest-carts/$cart/items", ['cartItem' => ['sku' => 'TEST-CUP', 'qty' => $qty, 'quote_id' => $cart]]);
+    call('POST', "guest-carts/$cart/shipping-information", ['addressInformation' => ['shipping_address' => $address, 'billing_address' => $address, 'shipping_carrier_code' => 'flatrate', 'shipping_method_code' => 'flatrate']]);
+
+    return (int) call('POST', "guest-carts/$cart/payment-information", ['email' => 'ada@example.test', 'paymentMethod' => ['method' => 'checkmo'], 'billingAddress' => $address]);
+};
+$receive(12);
+console('conciar:sync --no-products');
+same(12, $cups(), 'entering stock starts the count in Conciar');
+file_put_contents($file, json_encode(['cups' => null] + json_decode(file_get_contents($file), true))); // someone stops counting there
+$om->get(InvoiceOrderInterface::class)->execute($buy(2), true);
+console('conciar:sync --no-products');
+$unpaid = $buy(1);
+same([null, 9.0], [$cups(), $stock('TEST-CUP')], 'two orders, only counted here');
+$receive(10);
+$receive(1);
+same(20.0, $stock('TEST-CUP'), 'stock comes in');
+console('conciar:sync --no-products');
+same([21, 20.0], [$cups(), $stock('TEST-CUP')], 'Conciar starts without the order it has, and with the unpaid one');
+$om->get(InvoiceOrderInterface::class)->execute($unpaid, true);
+console('conciar:sync --no-products');
+same([20, 20.0], [$cups(), $stock('TEST-CUP')], 'which comes off once, when it is paid');

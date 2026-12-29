@@ -42,7 +42,7 @@ jobs:
   # The zip in a real Magento, from a public mirror that needs no Marketplace keys: the newest patch of
   # every version the module supports. Compiles it for production, with Composer and in app/code.
   test:
-    name: Magento ${{ matrix.magento }}, PHP ${{ matrix.php }}
+    name: Magento ${{ matrix.magento }}, PHP ${{ matrix.php }}${{ matrix.inventory == 'off' && ', without inventory modules' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -52,6 +52,7 @@ jobs:
           - { magento: 2.4.7-p10, php: '8.2', database: 'mariadb:10.6' }
           - { magento: 2.4.8-p5, php: '8.4', database: 'mysql:8.4' }
           - { magento: 2.4.9, php: '8.5', database: 'mysql:8.4' }
+          - { magento: 2.4.9, php: '8.5', database: 'mysql:8.4', inventory: 'off' }
     services:
       database:
         image: ${{ matrix.database }}
@@ -91,6 +92,7 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
           SEARCH_HOST: 127.0.0.1
+          INVENTORY: ${{ matrix.inventory || 'on' }}
         run: tests/smoke.sh "${{ matrix.magento }}"
 
   # The one check that main and develop require. New work reaches main through develop; only a

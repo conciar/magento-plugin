@@ -8,7 +8,6 @@ use Conciar\Connect\Model\Api;
 use Conciar\Connect\Model\ApiException;
 use Conciar\Connect\Model\Links;
 use Conciar\Connect\Model\State;
-use Conciar\Connect\Model\Stock\Backend;
 use Conciar\Connect\Model\Stock\Stock;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
@@ -35,7 +34,6 @@ class Exporter
      * @param Account $account
      * @param Links $links
      * @param Stock $stock
-     * @param Backend $backend
      * @param Attributes $attributes
      * @param Prices $prices
      * @param Images $images
@@ -52,7 +50,6 @@ class Exporter
         private readonly Account $account,
         private readonly Links $links,
         private readonly Stock $stock,
-        private readonly Backend $backend,
         private readonly Attributes $attributes,
         private readonly Prices $prices,
         private readonly Images $images,
@@ -401,8 +398,7 @@ class Exporter
     }
 
     /**
-     * Stock for products Conciar may not know yet. Units of orders it hasn't heard of are counted as
-     * still there: Conciar takes them off when it gets the order.
+     * Stock for products Conciar may not know yet.
      *
      * @param int $website
      * @param array<int, string> $skus
@@ -414,13 +410,8 @@ class Exporter
         if (!$skus || ($link && count($this->links->rows($website, array_keys($skus))) === count($skus))) {
             return [];
         }
-        $held = $this->stock->held($website);
-        $stock = [];
-        foreach ($this->backend->salable($website, $skus) as $id => $count) {
-            $stock[$id] = max(0, $count + ($held[$id] ?? 0));
-        }
 
-        return $stock;
+        return array_map(static fn (int $count) => max(0, $count), $this->stock->first($website, array_keys($skus)));
     }
 
     /**

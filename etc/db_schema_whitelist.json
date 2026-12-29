@@ -61,7 +61,7 @@
             "website_id": true,
             "product_id": true,
             "delta": true,
-            "quantity": true
+            "by_hand": true
         },
         "index": {
             "CONCIAR_CORRECTION_WEBSITE_ID": true
